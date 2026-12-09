@@ -56,6 +56,7 @@ impl Hydraulis {
                 soft: p.perc_soft.value(),
                 fast: p.perc_fast.value(),
             },
+            vibrato: p.vibrato.value(),
             tone_hz: p.tone.value(),
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }

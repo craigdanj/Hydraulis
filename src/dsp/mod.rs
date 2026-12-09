@@ -1,9 +1,11 @@
 //! The organ's sound: tonewheels → manual and drawbars → tone → output.
 
 pub mod manual;
+pub mod scanner;
 pub mod tonewheels;
 
 use manual::{DRAWBARS, Manual, Percussion, drawbar_gain};
+use scanner::{Scanner, VibratoMode};
 use tonewheels::{Tonewheels, WHEELS};
 
 /// A small, fast xorshift generator for contact timing. Deterministic, so a
@@ -52,6 +54,7 @@ pub struct Settings {
     pub click: f32,
     pub leakage: f32,
     pub percussion: Percussion,
+    pub vibrato: VibratoMode,
     /// Treble roll-off of the preamp, Hz.
     pub tone_hz: f32,
     /// Output gain (linear).
@@ -65,6 +68,7 @@ impl Default for Settings {
             click: 0.5,
             leakage: 0.3,
             percussion: Percussion::default(),
+            vibrato: VibratoMode::C3,
             tone_hz: 8_000.0,
             volume: 0.5,
         }
@@ -79,6 +83,7 @@ pub struct Engine {
     sample_rate: f32,
     wheels: Tonewheels,
     pub manual: Manual,
+    pub scanner: Scanner,
     weights: [f32; WHEELS],
     settings: Settings,
     bars: [Glide; DRAWBARS],
@@ -102,6 +107,7 @@ impl Engine {
             sample_rate,
             wheels: Tonewheels::new(sample_rate),
             manual: Manual::new(sample_rate),
+            scanner: Scanner::new(sample_rate),
             weights: [0.0; WHEELS],
             settings: Settings::default(),
             bars: [Glide::default(); DRAWBARS],
@@ -120,6 +126,7 @@ impl Engine {
         self.sample_rate = sample_rate;
         self.wheels.set_sample_rate(sample_rate);
         self.manual.set_sample_rate(sample_rate);
+        self.scanner.set_sample_rate(sample_rate);
         for b in &mut self.bars {
             b.set_time(0.012, sample_rate);
         }
@@ -135,6 +142,7 @@ impl Engine {
         self.manual.set_click(s.click);
         self.manual.set_leakage(s.leakage);
         self.manual.set_percussion(s.percussion);
+        self.scanner.set_mode(s.vibrato);
         let hz = s.tone_hz.clamp(200.0, 0.45 * self.sample_rate);
         self.tone_coef = 1.0 - (-std::f32::consts::TAU * hz / self.sample_rate).exp();
     }
@@ -167,6 +175,7 @@ impl Engine {
 
     pub fn reset(&mut self) {
         self.manual.reset();
+        self.scanner.reset();
         self.tone_state = 0.0;
         self.snap();
     }
@@ -190,6 +199,7 @@ impl Engine {
             self.weights = [0.0; WHEELS];
             let sag = self.manual.tick(&bars, &mut self.weights);
             let x = self.wheels.render(&self.weights) * sag * BUS_SCALE;
+            let x = self.scanner.process(x);
             self.tone_state += (x - self.tone_state) * self.tone_coef;
             // the swell pedal is a taper, not a linear fader
             let swell = self.expression_glide.next(self.expression);

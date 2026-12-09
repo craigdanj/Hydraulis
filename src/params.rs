@@ -1,6 +1,17 @@
 //! Every automatable control of the organ.
 
+use crate::dsp::scanner::VibratoMode;
 use ichos::prelude::*;
+
+impl ParamEnum for VibratoMode {
+    const NAMES: &'static [&'static str] = &["Off", "V1", "V2", "V3", "C1", "C2", "C3"];
+    fn from_index(index: usize) -> Self {
+        VibratoMode::ALL[index.min(VibratoMode::ALL.len() - 1)]
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
 
 /// Drawbar footages as printed on the bars.
 pub const FOOTAGES: [&str; 9] = ["16'", "5⅓'", "8'", "4'", "2⅔'", "2'", "1⅗'", "1⅓'", "1'"];
@@ -21,6 +32,8 @@ pub struct OrganParams {
     pub perc_third: BoolParam,
     pub perc_soft: BoolParam,
     pub perc_fast: BoolParam,
+
+    pub vibrato: EnumParam<VibratoMode>,
 
     pub click: FloatParam,
     pub leakage: FloatParam,
@@ -50,6 +63,8 @@ impl Default for OrganParams {
             perc_third: BoolParam::new("perc_third", "Percussion Third", true),
             perc_soft: BoolParam::new("perc_soft", "Percussion Soft", false),
             perc_fast: BoolParam::new("perc_fast", "Percussion Fast", true),
+
+            vibrato: EnumParam::new("vibrato", "Vibrato & Chorus", VibratoMode::C3),
 
             click: percent("click", "Key Click", 0.45),
             leakage: percent("leakage", "Leakage", 0.25),
