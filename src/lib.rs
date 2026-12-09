@@ -58,6 +58,7 @@ impl Hydraulis {
             },
             vibrato: p.vibrato.value(),
             tone_hz: p.tone.value(),
+            drive: p.drive.value(),
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }
     }

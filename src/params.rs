@@ -38,6 +38,7 @@ pub struct OrganParams {
     pub click: FloatParam,
     pub leakage: FloatParam,
     pub tone: FloatParam,
+    pub drive: FloatParam,
     pub volume: FloatParam,
 }
 
@@ -76,6 +77,7 @@ impl Default for OrganParams {
             )
             .with_unit(" Hz")
             .with_decimals(0),
+            drive: percent("drive", "Drive", 0.15),
             volume: FloatParam::new("volume", "Volume", -6.0, FloatRange::Linear { min: -40.0, max: 6.0 })
                 .with_unit(" dB")
                 .with_decimals(1),

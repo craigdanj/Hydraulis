@@ -1,9 +1,11 @@
 //! The organ's sound: tonewheels → manual and drawbars → tone → output.
 
+pub mod drive;
 pub mod manual;
 pub mod scanner;
 pub mod tonewheels;
 
+use drive::Preamp;
 use manual::{DRAWBARS, Manual, Percussion, drawbar_gain};
 use scanner::{Scanner, VibratoMode};
 use tonewheels::{Tonewheels, WHEELS};
@@ -57,6 +59,8 @@ pub struct Settings {
     pub vibrato: VibratoMode,
     /// Treble roll-off of the preamp, Hz.
     pub tone_hz: f32,
+    /// Preamp overdrive, 0..=1.
+    pub drive: f32,
     /// Output gain (linear).
     pub volume: f32,
 }
@@ -70,6 +74,7 @@ impl Default for Settings {
             percussion: Percussion::default(),
             vibrato: VibratoMode::C3,
             tone_hz: 8_000.0,
+            drive: 0.0,
             volume: 0.5,
         }
     }
@@ -84,6 +89,7 @@ pub struct Engine {
     wheels: Tonewheels,
     pub manual: Manual,
     pub scanner: Scanner,
+    preamp: Preamp,
     weights: [f32; WHEELS],
     settings: Settings,
     bars: [Glide; DRAWBARS],
@@ -91,8 +97,6 @@ pub struct Engine {
     /// Swell (expression) pedal, 0..=1.
     expression: f32,
     expression_glide: Glide,
-    tone_state: f32,
-    tone_coef: f32,
 }
 
 impl Default for Engine {
@@ -108,14 +112,13 @@ impl Engine {
             wheels: Tonewheels::new(sample_rate),
             manual: Manual::new(sample_rate),
             scanner: Scanner::new(sample_rate),
+            preamp: Preamp::new(sample_rate),
             weights: [0.0; WHEELS],
             settings: Settings::default(),
             bars: [Glide::default(); DRAWBARS],
             volume: Glide::default(),
             expression: 1.0,
             expression_glide: Glide::default(),
-            tone_state: 0.0,
-            tone_coef: 0.0,
         };
         e.set_sample_rate(sample_rate);
         e.snap();
@@ -127,6 +130,7 @@ impl Engine {
         self.wheels.set_sample_rate(sample_rate);
         self.manual.set_sample_rate(sample_rate);
         self.scanner.set_sample_rate(sample_rate);
+        self.preamp.set_sample_rate(sample_rate);
         for b in &mut self.bars {
             b.set_time(0.012, sample_rate);
         }
@@ -143,8 +147,8 @@ impl Engine {
         self.manual.set_leakage(s.leakage);
         self.manual.set_percussion(s.percussion);
         self.scanner.set_mode(s.vibrato);
-        let hz = s.tone_hz.clamp(200.0, 0.45 * self.sample_rate);
-        self.tone_coef = 1.0 - (-std::f32::consts::TAU * hz / self.sample_rate).exp();
+        self.preamp.set_tone(s.tone_hz);
+        self.preamp.set_drive(s.drive);
     }
 
     /// Busbar gains for the current drawbars. With percussion on, the 1'
@@ -176,7 +180,7 @@ impl Engine {
     pub fn reset(&mut self) {
         self.manual.reset();
         self.scanner.reset();
-        self.tone_state = 0.0;
+        self.preamp.reset();
         self.snap();
     }
 
@@ -200,11 +204,11 @@ impl Engine {
             let sag = self.manual.tick(&bars, &mut self.weights);
             let x = self.wheels.render(&self.weights) * sag * BUS_SCALE;
             let x = self.scanner.process(x);
-            self.tone_state += (x - self.tone_state) * self.tone_coef;
-            // the swell pedal is a taper, not a linear fader
+            // the swell pedal sits before the valve, so it drives it harder
+            // too; its taper is gentle at the bottom
             let swell = self.expression_glide.next(self.expression);
             let swell = swell * swell * (3.0 - 2.0 * swell) * 0.9 + 0.1 * swell;
-            let y = self.tone_state * swell * self.volume.next(self.settings.volume);
+            let y = self.preamp.process(x * swell) * self.volume.next(self.settings.volume);
             *l = y;
             *r = y;
         }
