@@ -16,8 +16,8 @@ use ichos::params::{IntParam, Param};
 /// Width of one drawbar.
 pub const WIDTH: f32 = 36.0;
 /// Shaft length per step.
-pub const STEP: f32 = 19.0;
-const HANDLE: f32 = 42.0;
+pub const STEP: f32 = 16.0;
+const HANDLE: f32 = 38.0;
 /// Room above the shaft for the panel edge it slides out of.
 pub const TOP: f32 = 6.0;
 pub const HEIGHT: f32 = TOP + 8.0 * STEP + HANDLE + 8.0;
@@ -236,16 +236,6 @@ impl<'a> Drawbar<'a> {
                 FontId::proportional(12.0),
                 alpha(ink, dim),
             );
-            // value tag above the handle while it moves
-            if response.dragged() || response.hovered() {
-                p.text(
-                    Pos2::new(h.center().x, h.top() + 15.0),
-                    Align2::CENTER_CENTER,
-                    format!("{}", shown as i32),
-                    FontId::proportional(13.0),
-                    alpha(ink, 0.8 * dim),
-                );
-            }
         }
         let response = match self.disabled {
             Some(why) => response.on_hover_text(why),

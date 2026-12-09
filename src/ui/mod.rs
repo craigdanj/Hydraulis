@@ -16,7 +16,7 @@ use ichos::prelude::*;
 use ichos::{EventSender, PresetLibrary};
 use std::sync::Mutex;
 
-pub const SIZE: (u32, u32) = (1060, 736);
+pub const SIZE: (u32, u32) = (1060, 784);
 
 /// Accent colours: warm valve amber, the rotor's green and the swell's blue.
 const AMBER: Color32 = Color32::from_rgb(255, 170, 70);
@@ -176,7 +176,7 @@ impl Panel {
         ui.spacing_mut().item_spacing = Vec2::new(12.0, 12.0);
 
         Chassis::new().margin(18).radius(26.0).show(ui, |ui| {
-            ui.set_width(SIZE.0 as f32 - 2.0 * 18.0 - 24.0);
+            ui.set_width(ui.available_width() - 6.0);
             self.header(ui);
             ui.horizontal_top(|ui| {
                 self.drawbars(ui);
@@ -184,11 +184,11 @@ impl Panel {
                     self.percussion(ui);
                     self.vibrato(ui);
                 });
-                self.preamp(ui);
+                self.output(ui);
             });
             ui.horizontal_top(|ui| {
                 self.rotary(ui);
-                self.output(ui);
+                self.preamp(ui);
             });
             self.keys(ui);
         });
@@ -220,9 +220,8 @@ impl Panel {
             );
             ui.add_space(16.0);
             self.presets.show(ui, &*self.params, None);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                undo_buttons(ui, &*self.params);
-            });
+            ui.add_space((ui.available_width() - 64.0).max(0.0));
+            undo_buttons(ui, &*self.params);
         });
     }
 
@@ -231,6 +230,9 @@ impl Panel {
         let perc_on = params.perc.value();
         Module::new("DRAWBARS").show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
+            // keep the module to the bars' width: centred text below would
+            // otherwise take the whole row
+            ui.set_max_width(9.0 * drawbar::WIDTH + 8.0 * 8.0);
             let top = ui.cursor().top() + drawbar::TOP;
             let left = ui.cursor().left() - 6.0;
             let right = left + 9.0 * drawbar::WIDTH + 8.0 * 8.0 + 12.0;
@@ -301,16 +303,19 @@ impl Panel {
     fn preamp(&mut self, ui: &mut Ui) {
         let p = self.params.clone();
         Module::new("PREAMP").show(ui, |ui| {
-            egui::Grid::new("preamp")
-                .spacing(Vec2::new(10.0, 8.0))
-                .show(ui, |ui| {
-                    knob(ui, &p.click, "CLICK", AMBER, false);
-                    knob(ui, &p.leakage, "LEAKAGE", AMBER, false);
-                    ui.end_row();
-                    knob(ui, &p.tone, "TONE", AMBER, true);
-                    knob(ui, &p.drive, "DRIVE", RED, false);
-                    ui.end_row();
-                });
+            ui.horizontal(|ui| {
+                knob(ui, &p.click, "CLICK", AMBER, false);
+                knob(ui, &p.leakage, "LEAKAGE", AMBER, false);
+                knob(ui, &p.tone, "TONE", AMBER, true);
+                knob(ui, &p.drive, "DRIVE", RED, false);
+            });
+            ui.label(
+                egui::RichText::new(
+                    "Click and leakage shape the tonewheels;\ntone and drive the valve preamp",
+                )
+                .size(10.5)
+                .color(crug::theme(ui.ctx()).palette.text_dim),
+            );
         });
     }
 
@@ -328,7 +333,7 @@ impl Panel {
                         status.angles(),
                         status.speeds(),
                         GREEN,
-                        Vec2::new(300.0, 132.0),
+                        Vec2::new(330.0, 112.0),
                     );
                     ui.vertical(|ui| {
                         segmented(ui, &p.rotor_speed, &["STOP", "SLOW", "FAST"], GREEN, 58.0);
@@ -375,13 +380,17 @@ impl Panel {
         let (l, r) = self.meter;
         Module::new("OUTPUT").show(ui, |ui| {
             ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    knob(ui, &p.reverb, "REVERB", BLUE, false);
-                    knob(ui, &p.volume, "VOLUME", AMBER, false);
-                });
+                egui::Grid::new("output")
+                    .spacing(Vec2::new(10.0, 8.0))
+                    .show(ui, |ui| {
+                        knob(ui, &p.reverb, "REVERB", BLUE, false);
+                        ui.end_row();
+                        knob(ui, &p.volume, "VOLUME", AMBER, false);
+                        ui.end_row();
+                    });
                 let to_meter =
                     |x: f32| ((20.0 * x.max(1e-6).log10() + 48.0) / 54.0).clamp(0.0, 1.0);
-                let h = Vec2::new(12.0, 170.0);
+                let h = Vec2::new(12.0, 150.0);
                 ui.add(Meter::new(to_meter(l)).size(h).segments(20));
                 ui.add(Meter::new(to_meter(r)).size(h).segments(20));
             });
@@ -389,9 +398,9 @@ impl Panel {
     }
 
     fn keys(&mut self, ui: &mut Ui) {
-        Module::new("MANUAL").show(ui, |ui| {
+        Module::new("").margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
             ui.horizontal_top(|ui| {
-                let size = Vec2::new(30.0, 104.0);
+                let size = Vec2::new(28.0, 84.0);
                 let before = self.swell;
                 ui.add(Wheel::modulation(&mut self.swell).label("SWELL").size(size).accent(BLUE));
                 if self.swell != before {
@@ -407,7 +416,7 @@ impl Panel {
                 let (_, events) = Keyboard::new(LOW_KEY..=HIGH_KEY)
                     .held(&self.held)
                     .key_width((width / whites).floor())
-                    .height(116.0)
+                    .height(100.0)
                     .highlight_color(AMBER)
                     .show(ui);
                 for e in events {
