@@ -56,6 +56,8 @@ pub struct OrganParams {
     pub rotary_width: FloatParam,
     pub rotary_balance: FloatParam,
 
+    pub reverb: FloatParam,
+
     pub volume: FloatParam,
 }
 
@@ -106,6 +108,7 @@ impl Default for OrganParams {
                 FloatRange::Linear { min: -1.0, max: 1.0 },
             ),
 
+            reverb: percent("reverb", "Reverb", 0.2),
             volume: FloatParam::new("volume", "Volume", -6.0, FloatRange::Linear { min: -40.0, max: 6.0 })
                 .with_unit(" dB")
                 .with_decimals(1),

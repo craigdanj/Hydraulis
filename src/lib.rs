@@ -67,6 +67,7 @@ impl Hydraulis {
                 width: p.rotary_width.value(),
                 balance: p.rotary_balance.value(),
             },
+            reverb: p.reverb.value(),
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }
     }

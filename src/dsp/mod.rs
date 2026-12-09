@@ -7,6 +7,7 @@ pub mod scanner;
 pub mod tonewheels;
 
 use drive::Preamp;
+use ichos::dsp::Reverb;
 use manual::{DRAWBARS, Manual, Percussion, drawbar_gain};
 use rotary::{Rotary, RotarySettings};
 use scanner::{Scanner, VibratoMode};
@@ -64,6 +65,8 @@ pub struct Settings {
     /// Preamp overdrive, 0..=1.
     pub drive: f32,
     pub rotary: RotarySettings,
+    /// Room reverb, 0..=1.
+    pub reverb: f32,
     /// Output gain (linear).
     pub volume: f32,
 }
@@ -79,6 +82,7 @@ impl Default for Settings {
             tone_hz: 8_000.0,
             drive: 0.0,
             rotary: RotarySettings::default(),
+            reverb: 0.0,
             volume: 0.5,
         }
     }
@@ -95,6 +99,10 @@ pub struct Engine {
     pub scanner: Scanner,
     preamp: Preamp,
     pub rotary: Rotary,
+    reverb: Reverb,
+    /// Samples rendered since the manual fell silent, to let the room's
+    /// tail ring out before reporting silence.
+    quiet: usize,
     weights: [f32; WHEELS],
     settings: Settings,
     bars: [Glide; DRAWBARS],
@@ -119,6 +127,8 @@ impl Engine {
             scanner: Scanner::new(sample_rate),
             preamp: Preamp::new(sample_rate),
             rotary: Rotary::new(sample_rate),
+            reverb: Reverb::default(),
+            quiet: 0,
             weights: [0.0; WHEELS],
             settings: Settings::default(),
             bars: [Glide::default(); DRAWBARS],
@@ -138,6 +148,8 @@ impl Engine {
         self.scanner.set_sample_rate(sample_rate);
         self.preamp.set_sample_rate(sample_rate);
         self.rotary.set_sample_rate(sample_rate);
+        // allocates: prepare() runs off the audio thread
+        self.reverb.prepare(sample_rate, 2);
         for b in &mut self.bars {
             b.set_time(0.012, sample_rate);
         }
@@ -157,6 +169,8 @@ impl Engine {
         self.preamp.set_tone(s.tone_hz);
         self.preamp.set_drive(s.drive);
         self.rotary.set(s.rotary);
+        // a small, warm room: the organ's natural habitat
+        let _ = self.reverb.set(1.7, 0.5 * s.reverb.clamp(0.0, 1.0), 5_000.0, 14.0, 0.7, 0.3);
     }
 
     /// Busbar gains for the current drawbars. With percussion on, the 1'
@@ -190,6 +204,8 @@ impl Engine {
         self.scanner.reset();
         self.preamp.reset();
         self.rotary.reset();
+        self.reverb.reset();
+        self.quiet = usize::MAX;
         self.snap();
     }
 
@@ -198,11 +214,13 @@ impl Engine {
     }
 
     pub fn is_active(&self) -> bool {
-        self.manual.is_active()
+        // the reverb's tail is at most a few seconds
+        self.manual.is_active() || self.quiet < 4 * self.sample_rate as usize
     }
 
     /// Renders `left.len()` frames into `left` and `right`.
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32]) {
+        self.quiet = if self.manual.is_active() { 0 } else { self.quiet.saturating_add(left.len()) };
         let targets = self.bar_targets();
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let mut bars = [0.0; DRAWBARS];
@@ -219,9 +237,11 @@ impl Engine {
             let swell = swell * swell * (3.0 - 2.0 * swell) * 0.9 + 0.1 * swell;
             let y = self.preamp.process(x * swell);
             let (yl, yr) = self.rotary.process(y);
+            let mut frame = [yl, yr];
+            self.reverb.process_frame(&mut frame);
             let v = self.volume.next(self.settings.volume);
-            *l = yl * v;
-            *r = yr * v;
+            *l = frame[0] * v;
+            *r = frame[1] * v;
         }
     }
 }
