@@ -17,6 +17,11 @@ pub struct OrganParams {
     pub bar_1_13: IntParam,
     pub bar_1: IntParam,
 
+    pub perc: BoolParam,
+    pub perc_third: BoolParam,
+    pub perc_soft: BoolParam,
+    pub perc_fast: BoolParam,
+
     pub click: FloatParam,
     pub leakage: FloatParam,
     pub tone: FloatParam,
@@ -40,6 +45,11 @@ impl Default for OrganParams {
             bar_1_35: bar("bar135", "Drawbar 1 3/5'", 0),
             bar_1_13: bar("bar113", "Drawbar 1 1/3'", 0),
             bar_1: bar("bar1", "Drawbar 1'", 0),
+
+            perc: BoolParam::new("perc", "Percussion", false),
+            perc_third: BoolParam::new("perc_third", "Percussion Third", true),
+            perc_soft: BoolParam::new("perc_soft", "Percussion Soft", false),
+            perc_fast: BoolParam::new("perc_fast", "Percussion Fast", true),
 
             click: percent("click", "Key Click", 0.45),
             leakage: percent("leakage", "Leakage", 0.25),

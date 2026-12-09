@@ -7,6 +7,10 @@
 //! modelled here rather than added as a sample: every contact ramps from open
 //! to closed (fast for a sharp click), after a small random delay, and may
 //! bounce open and shut a few times on the way.
+//!
+//! Percussion is a decaying second or third harmonic of every held key. It
+//! is single-triggered: it strikes only when a key goes down with no other
+//! key held, so legato lines play without it and only detached notes get it.
 
 use super::Rng;
 use super::tonewheels::{WHEELS, wheel_for_pitch};
@@ -76,6 +80,40 @@ struct ClickShape {
     bounces: u8,
 }
 
+/// Percussion settings.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Percussion {
+    pub on: bool,
+    /// Third harmonic (2⅔') instead of the second (4').
+    pub third: bool,
+    pub soft: bool,
+    pub fast: bool,
+}
+
+impl Default for Percussion {
+    fn default() -> Self {
+        Self {
+            on: false,
+            third: true,
+            soft: false,
+            fast: true,
+        }
+    }
+}
+
+impl Percussion {
+    fn semitones(self) -> i32 {
+        if self.third { 19 } else { 12 }
+    }
+    fn level(self) -> f32 {
+        if self.soft { 0.5 } else { 1.0 }
+    }
+    /// Time constant of the decay, seconds.
+    fn tau(self) -> f32 {
+        if self.fast { 0.12 } else { 0.55 }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Manual {
     keys: Vec<Key>,
@@ -92,6 +130,11 @@ pub struct Manual {
     floor: f32,
     floor_coef: f32,
     held: usize,
+    perc: Percussion,
+    perc_env: f32,
+    perc_decay: f32,
+    /// Which wheel each key's percussion uses.
+    perc_wheels: [usize; 128],
 }
 
 impl Default for Manual {
@@ -118,7 +161,12 @@ impl Manual {
             floor: 0.0,
             floor_coef: 0.0,
             held: 0,
+            perc: Percussion::default(),
+            perc_env: 0.0,
+            perc_decay: 1.0,
+            perc_wheels: [0; 128],
         };
+        m.set_percussion(Percussion::default());
         m.set_sample_rate(sample_rate);
         m.set_click(0.5);
         m
@@ -128,6 +176,20 @@ impl Manual {
         self.sample_rate = sample_rate;
         self.load_coef = 1.0 - (-1.0 / (0.005 * sample_rate)).exp();
         self.floor_coef = 1.0 - (-1.0 / (0.4 * sample_rate)).exp();
+        self.perc_decay = (-1.0 / (self.perc.tau() * sample_rate)).exp();
+    }
+
+    pub fn set_percussion(&mut self, perc: Percussion) {
+        for (n, w) in self.perc_wheels.iter_mut().enumerate() {
+            *w = wheel_for_pitch(n as i32 + perc.semitones());
+        }
+        self.perc = perc;
+        self.perc_decay = (-1.0 / (perc.tau() * self.sample_rate)).exp();
+    }
+
+    /// The percussion envelope, 0..=1 (for the panel's lamp).
+    pub fn percussion_level(&self) -> f32 {
+        if self.perc.on { self.perc_env } else { 0.0 }
     }
 
     /// Key click, 0..=1: from soft 5 ms contacts that close together to
@@ -195,6 +257,10 @@ impl Manual {
             return;
         }
         self.keys[n].down = true;
+        if self.held == 0 {
+            // single trigger: only a key pressed after all were let go strikes
+            self.perc_env = 1.0;
+        }
         self.held += 1;
         self.schedule(note, true);
     }
@@ -225,6 +291,7 @@ impl Manual {
         self.held = 0;
         self.load = 0.0;
         self.floor = 0.0;
+        self.perc_env = 0.0;
     }
 
     /// Steps every contact by one sample and adds each wheel's weight to
@@ -235,6 +302,8 @@ impl Manual {
         let shape = self.click;
         let mut load = 0.0;
         let leak = self.leakage * 0.03;
+        let perc = if self.perc.on { self.perc_env * self.perc.level() } else { 0.0 };
+        self.perc_env *= self.perc_decay;
         let mut i = 0;
         while i < self.active.len() {
             let note = self.active[i] as usize;
@@ -273,6 +342,10 @@ impl Manual {
                         }
                     }
                 }
+            }
+            if perc > 1e-5 {
+                // keyed through the same contacts as the 8'
+                weights[self.perc_wheels[note]] += perc * key.contacts[2].level;
             }
             if key.is_sounding() || key.down {
                 i += 1;
@@ -331,6 +404,31 @@ mod tests {
         let w = run(&mut m, 4_800, &bars);
         assert!(w.iter().all(|x| *x == 0.0));
         assert!(!m.is_active());
+    }
+
+    #[test]
+    fn percussion_strikes_once_per_detached_phrase() {
+        let mut m = Manual::new(48_000.0);
+        m.set_percussion(Percussion { on: true, ..Percussion::default() });
+        let bars = [0.0; DRAWBARS];
+        let third = wheel_for_pitch(60 + 19);
+        m.note_on(60);
+        let w = run(&mut m, 480, &bars);
+        assert!(w[third] > 0.9, "{}", w[third]);
+        // decays while held
+        let w = run(&mut m, 48_000, &bars);
+        assert!(w[third] < 0.001);
+        // a legato note does not strike again
+        m.note_on(64);
+        let w = run(&mut m, 480, &bars);
+        assert!(w[wheel_for_pitch(64 + 19)] < 0.001);
+        // but a detached one does
+        m.note_off(60);
+        m.note_off(64);
+        run(&mut m, 4_800, &bars);
+        m.note_on(67);
+        let w = run(&mut m, 480, &bars);
+        assert!(w[wheel_for_pitch(67 + 19)] > 0.9);
     }
 
     #[test]

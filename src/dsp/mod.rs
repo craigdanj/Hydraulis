@@ -3,7 +3,7 @@
 pub mod manual;
 pub mod tonewheels;
 
-use manual::{DRAWBARS, Manual, drawbar_gain};
+use manual::{DRAWBARS, Manual, Percussion, drawbar_gain};
 use tonewheels::{Tonewheels, WHEELS};
 
 /// A small, fast xorshift generator for contact timing. Deterministic, so a
@@ -51,6 +51,7 @@ pub struct Settings {
     pub drawbars: [f32; DRAWBARS],
     pub click: f32,
     pub leakage: f32,
+    pub percussion: Percussion,
     /// Treble roll-off of the preamp, Hz.
     pub tone_hz: f32,
     /// Output gain (linear).
@@ -63,6 +64,7 @@ impl Default for Settings {
             drawbars: [8.0, 8.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             click: 0.5,
             leakage: 0.3,
+            percussion: Percussion::default(),
             tone_hz: 8_000.0,
             volume: 0.5,
         }
@@ -132,14 +134,32 @@ impl Engine {
         self.settings = *s;
         self.manual.set_click(s.click);
         self.manual.set_leakage(s.leakage);
+        self.manual.set_percussion(s.percussion);
         let hz = s.tone_hz.clamp(200.0, 0.45 * self.sample_rate);
         self.tone_coef = 1.0 - (-std::f32::consts::TAU * hz / self.sample_rate).exp();
     }
 
+    /// Busbar gains for the current drawbars. With percussion on, the 1'
+    /// busbar carries the percussion instead, and at normal percussion volume
+    /// the drawbars drop 3 dB to make room for it.
+    fn bar_targets(&self) -> [f32; DRAWBARS] {
+        let perc = self.settings.percussion;
+        let trim = if perc.on && !perc.soft { 0.708 } else { 1.0 };
+        let mut t = [0.0; DRAWBARS];
+        for (t, p) in t.iter_mut().zip(self.settings.drawbars) {
+            *t = drawbar_gain(p) * trim;
+        }
+        if perc.on {
+            t[DRAWBARS - 1] = 0.0;
+        }
+        t
+    }
+
     /// Jumps every gliding value to its target (start of playback).
     pub fn snap(&mut self) {
-        for (g, p) in self.bars.iter_mut().zip(self.settings.drawbars) {
-            g.value = drawbar_gain(p);
+        let targets = self.bar_targets();
+        for (g, t) in self.bars.iter_mut().zip(targets) {
+            g.value = t;
         }
         self.volume.value = self.settings.volume;
         self.expression_glide.value = self.expression;
@@ -161,10 +181,7 @@ impl Engine {
 
     /// Renders `left.len()` frames into `left` and `right`.
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32]) {
-        let mut targets = [0.0; DRAWBARS];
-        for (t, p) in targets.iter_mut().zip(self.settings.drawbars) {
-            *t = drawbar_gain(p);
-        }
+        let targets = self.bar_targets();
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let mut bars = [0.0; DRAWBARS];
             for i in 0..DRAWBARS {

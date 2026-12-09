@@ -50,6 +50,12 @@ impl Hydraulis {
             drawbars,
             click: p.click.value(),
             leakage: p.leakage.value(),
+            percussion: dsp::manual::Percussion {
+                on: p.perc.value(),
+                third: p.perc_third.value(),
+                soft: p.perc_soft.value(),
+                fast: p.perc_fast.value(),
+            },
             tone_hz: p.tone.value(),
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }
