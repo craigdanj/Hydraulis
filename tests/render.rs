@@ -102,3 +102,23 @@ fn block_size_does_not_change_the_sound() {
         .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
     assert!(diff < 1e-5, "{diff}");
 }
+
+#[test]
+fn every_factory_preset_loads_and_plays() {
+    let presets = hydraulis::factory_presets();
+    assert!(presets.len() >= 8);
+    for preset in presets {
+        let mut organ = Hydraulis::default();
+        let params = organ.params();
+        let values = preset.values(&*params).expect("all ids known");
+        for (param, v) in ichos::params::Params::list(&*params)
+            .into_iter()
+            .zip(values)
+        {
+            param.set_normalized(v);
+        }
+        let out = ichos::render(&mut organ, SR, 256, SR as usize, &chord());
+        let p = peak(&out[0]).max(peak(&out[1]));
+        assert!(p > 0.05 && p < 1.0, "{}: peak {p}", preset.name);
+    }
+}

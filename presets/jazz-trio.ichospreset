@@ -1,0 +1,30 @@
+ichos-preset 1
+name = Jazz Trio
+category = Jazz
+author = Hydraulis
+comment = 88 8000 000 with third-harmonic percussion: the classic comping sound.
+ichos-state 1
+bar16 = 8
+bar513 = 8
+bar8 = 8
+bar4 = 0
+bar223 = 0
+bar2 = 0
+bar135 = 0
+bar113 = 0
+bar1 = 0
+perc = 1
+perc_third = 1
+perc_soft = 0
+perc_fast = 1
+vibrato = 6
+rotary = 1
+rotor_speed = 1
+rotary_width = 0.8
+rotary_balance = 0
+click = 0.5
+leakage = 0.25
+tone = 7000
+drive = 0.2
+reverb = 0.15
+volume = -6

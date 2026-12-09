@@ -1,0 +1,30 @@
+ichos-preset 1
+name = Gospel Full
+category = Gospel
+author = Hydraulis
+comment = All drawbars out, chorus and fast rotor, pushed into the preamp.
+ichos-state 1
+bar16 = 8
+bar513 = 8
+bar8 = 8
+bar4 = 8
+bar223 = 8
+bar2 = 8
+bar135 = 8
+bar113 = 8
+bar1 = 8
+perc = 0
+perc_third = 1
+perc_soft = 0
+perc_fast = 1
+vibrato = 6
+rotary = 1
+rotor_speed = 2
+rotary_width = 0.8
+rotary_balance = 0
+click = 0.45
+leakage = 0.25
+tone = 7000
+drive = 0.55
+reverb = 0.2
+volume = -6

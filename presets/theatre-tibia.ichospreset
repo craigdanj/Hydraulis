@@ -1,0 +1,30 @@
+ichos-preset 1
+name = Theatre Tibia
+category = Theatre
+author = Hydraulis
+comment = Hollow 80 0800 000 with deep chorus.
+ichos-state 1
+bar16 = 8
+bar513 = 0
+bar8 = 0
+bar4 = 8
+bar223 = 0
+bar2 = 0
+bar135 = 0
+bar113 = 0
+bar1 = 0
+perc = 0
+perc_third = 1
+perc_soft = 0
+perc_fast = 1
+vibrato = 6
+rotary = 1
+rotor_speed = 1
+rotary_width = 0.8
+rotary_balance = 0
+click = 0.2
+leakage = 0.25
+tone = 7000
+drive = 0
+reverb = 0.4
+volume = -6

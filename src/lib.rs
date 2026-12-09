@@ -22,6 +22,26 @@ const CC_EXPRESSION: u8 = 11;
 const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
 
+/// Presets that ship with the organ, embedded at compile time.
+const FACTORY_PRESETS: [&str; 8] = [
+    include_str!("../presets/jazz-trio.ichospreset"),
+    include_str!("../presets/gospel-full.ichospreset"),
+    include_str!("../presets/rock-drive.ichospreset"),
+    include_str!("../presets/blues-shuffle.ichospreset"),
+    include_str!("../presets/soft-ballad.ichospreset"),
+    include_str!("../presets/flute-solo.ichospreset"),
+    include_str!("../presets/bright-lead.ichospreset"),
+    include_str!("../presets/theatre-tibia.ichospreset"),
+];
+
+/// The factory presets, parsed.
+pub fn factory_presets() -> Vec<ichos::Preset> {
+    FACTORY_PRESETS
+        .iter()
+        .map(|text| ichos::Preset::parse(text).expect("factory presets are valid"))
+        .collect()
+}
+
 #[derive(Debug)]
 pub struct Hydraulis {
     params: Arc<OrganParams>,
@@ -110,6 +130,10 @@ impl Plugin for Hydraulis {
 
     fn params(&self) -> Arc<OrganParams> {
         self.params.clone()
+    }
+
+    fn factory_presets() -> Vec<ichos::Preset> {
+        factory_presets()
     }
 
     fn prepare(&mut self, config: &ProcessConfig) -> bool {

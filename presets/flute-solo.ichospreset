@@ -1,0 +1,30 @@
+ichos-preset 1
+name = Flute Solo
+category = Solo
+author = Hydraulis
+comment = Pure 00 8000 000 with V3 vibrato, no rotor movement.
+ichos-state 1
+bar16 = 0
+bar513 = 0
+bar8 = 8
+bar4 = 0
+bar223 = 0
+bar2 = 0
+bar135 = 0
+bar113 = 0
+bar1 = 0
+perc = 0
+perc_third = 1
+perc_soft = 0
+perc_fast = 1
+vibrato = 3
+rotary = 1
+rotor_speed = 0
+rotary_width = 0.8
+rotary_balance = 0
+click = 0.3
+leakage = 0.25
+tone = 7000
+drive = 0
+reverb = 0.25
+volume = -6
