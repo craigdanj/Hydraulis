@@ -1,0 +1,39 @@
+[package]
+name = "hydraulis"
+version = "0.1.0"
+edition = "2024"
+description = "Hydraulis: a tonewheel drawbar organ, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
+license = "MIT"
+default-run = "hydraulis"
+
+# Stand-alone project (not part of the Ichos or crug workspaces).
+[workspace]
+
+[lib]
+name = "hydraulis"
+path = "src/lib.rs"
+# cdylib: the CLAP/VST3/LV2 plugin (`cargo ichos bundle`); rlib: the app and tests.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "hydraulis"
+path = "src/main.rs"
+
+[dependencies]
+ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2"] }
+
+[profile.dev]
+# DSP is unusably slow unoptimised; keep debug info but optimise.
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[package.metadata.ichos]
+name = "Hydraulis"
+id = "audio.hydraulis.organ"
+vendor = "Hydraulis"
+au-type = "aumu"
+au-subtype = "Hydr"
+au-manufacturer = "Hydr"
