@@ -2,11 +2,13 @@
 
 pub mod drive;
 pub mod manual;
+pub mod rotary;
 pub mod scanner;
 pub mod tonewheels;
 
 use drive::Preamp;
 use manual::{DRAWBARS, Manual, Percussion, drawbar_gain};
+use rotary::{Rotary, RotarySettings};
 use scanner::{Scanner, VibratoMode};
 use tonewheels::{Tonewheels, WHEELS};
 
@@ -61,6 +63,7 @@ pub struct Settings {
     pub tone_hz: f32,
     /// Preamp overdrive, 0..=1.
     pub drive: f32,
+    pub rotary: RotarySettings,
     /// Output gain (linear).
     pub volume: f32,
 }
@@ -75,6 +78,7 @@ impl Default for Settings {
             vibrato: VibratoMode::C3,
             tone_hz: 8_000.0,
             drive: 0.0,
+            rotary: RotarySettings::default(),
             volume: 0.5,
         }
     }
@@ -90,6 +94,7 @@ pub struct Engine {
     pub manual: Manual,
     pub scanner: Scanner,
     preamp: Preamp,
+    pub rotary: Rotary,
     weights: [f32; WHEELS],
     settings: Settings,
     bars: [Glide; DRAWBARS],
@@ -113,6 +118,7 @@ impl Engine {
             manual: Manual::new(sample_rate),
             scanner: Scanner::new(sample_rate),
             preamp: Preamp::new(sample_rate),
+            rotary: Rotary::new(sample_rate),
             weights: [0.0; WHEELS],
             settings: Settings::default(),
             bars: [Glide::default(); DRAWBARS],
@@ -131,6 +137,7 @@ impl Engine {
         self.manual.set_sample_rate(sample_rate);
         self.scanner.set_sample_rate(sample_rate);
         self.preamp.set_sample_rate(sample_rate);
+        self.rotary.set_sample_rate(sample_rate);
         for b in &mut self.bars {
             b.set_time(0.012, sample_rate);
         }
@@ -149,6 +156,7 @@ impl Engine {
         self.scanner.set_mode(s.vibrato);
         self.preamp.set_tone(s.tone_hz);
         self.preamp.set_drive(s.drive);
+        self.rotary.set(s.rotary);
     }
 
     /// Busbar gains for the current drawbars. With percussion on, the 1'
@@ -181,6 +189,7 @@ impl Engine {
         self.manual.reset();
         self.scanner.reset();
         self.preamp.reset();
+        self.rotary.reset();
         self.snap();
     }
 
@@ -208,9 +217,11 @@ impl Engine {
             // too; its taper is gentle at the bottom
             let swell = self.expression_glide.next(self.expression);
             let swell = swell * swell * (3.0 - 2.0 * swell) * 0.9 + 0.1 * swell;
-            let y = self.preamp.process(x * swell) * self.volume.next(self.settings.volume);
-            *l = y;
-            *r = y;
+            let y = self.preamp.process(x * swell);
+            let (yl, yr) = self.rotary.process(y);
+            let v = self.volume.next(self.settings.volume);
+            *l = yl * v;
+            *r = yr * v;
         }
     }
 }

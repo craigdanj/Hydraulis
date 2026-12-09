@@ -13,6 +13,8 @@ use params::OrganParams;
 use std::sync::Mutex;
 
 /// MIDI controllers the organ answers to.
+/// The mod wheel, pushed past halfway, switches the rotor to fast.
+const CC_MOD_WHEEL: u8 = 1;
 const CC_EXPRESSION: u8 = 11;
 const CC_ALL_SOUND_OFF: u8 = 120;
 const CC_ALL_NOTES_OFF: u8 = 123;
@@ -59,6 +61,12 @@ impl Hydraulis {
             vibrato: p.vibrato.value(),
             tone_hz: p.tone.value(),
             drive: p.drive.value(),
+            rotary: dsp::rotary::RotarySettings {
+                on: p.rotary.value(),
+                speed: p.rotor_speed.value(),
+                width: p.rotary_width.value(),
+                balance: p.rotary_balance.value(),
+            },
             volume: ichos::dsp::db_to_gain(p.volume.value()),
         }
     }
@@ -68,6 +76,7 @@ impl Hydraulis {
             EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => self.engine.manual.note_on(key),
             EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => self.engine.manual.note_off(key),
             EventKind::ControlChange { cc, value, .. } => match cc {
+                CC_MOD_WHEEL => self.engine.rotary.fast_override = value >= 0.5,
                 CC_EXPRESSION => self.engine.set_expression(value),
                 CC_ALL_SOUND_OFF => self.engine.manual.reset(),
                 CC_ALL_NOTES_OFF => self.engine.manual.all_notes_off(),

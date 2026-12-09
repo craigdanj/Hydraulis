@@ -1,7 +1,18 @@
 //! Every automatable control of the organ.
 
+use crate::dsp::rotary::RotorSpeed;
 use crate::dsp::scanner::VibratoMode;
 use ichos::prelude::*;
+
+impl ParamEnum for RotorSpeed {
+    const NAMES: &'static [&'static str] = &["Stop", "Slow", "Fast"];
+    fn from_index(index: usize) -> Self {
+        RotorSpeed::ALL[index.min(RotorSpeed::ALL.len() - 1)]
+    }
+    fn index(self) -> usize {
+        self as usize
+    }
+}
 
 impl ParamEnum for VibratoMode {
     const NAMES: &'static [&'static str] = &["Off", "V1", "V2", "V3", "C1", "C2", "C3"];
@@ -39,6 +50,12 @@ pub struct OrganParams {
     pub leakage: FloatParam,
     pub tone: FloatParam,
     pub drive: FloatParam,
+
+    pub rotary: BoolParam,
+    pub rotor_speed: EnumParam<RotorSpeed>,
+    pub rotary_width: FloatParam,
+    pub rotary_balance: FloatParam,
+
     pub volume: FloatParam,
 }
 
@@ -78,6 +95,17 @@ impl Default for OrganParams {
             .with_unit(" Hz")
             .with_decimals(0),
             drive: percent("drive", "Drive", 0.15),
+
+            rotary: BoolParam::new("rotary", "Rotary Speaker", true),
+            rotor_speed: EnumParam::new("rotor_speed", "Rotor Speed", RotorSpeed::Slow),
+            rotary_width: percent("rotary_width", "Rotary Width", 0.8),
+            rotary_balance: FloatParam::new(
+                "rotary_balance",
+                "Horn/Drum Balance",
+                0.0,
+                FloatRange::Linear { min: -1.0, max: 1.0 },
+            ),
+
             volume: FloatParam::new("volume", "Volume", -6.0, FloatRange::Linear { min: -40.0, max: 6.0 })
                 .with_unit(" dB")
                 .with_decimals(1),
