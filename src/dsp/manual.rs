@@ -231,7 +231,11 @@ impl Manual {
                 0
             } else {
                 // opening contacts bounce less than closing ones
-                let most = if closing { shape.bounces } else { shape.bounces / 2 };
+                let most = if closing {
+                    shape.bounces
+                } else {
+                    shape.bounces / 2
+                };
                 (self.rng.next_u32() % (u32::from(most) + 1)) as u8
             };
             // an odd number of toggles ends in the new state
@@ -302,7 +306,11 @@ impl Manual {
         let shape = self.click;
         let mut load = 0.0;
         let leak = self.leakage * 0.03;
-        let perc = if self.perc.on { self.perc_env * self.perc.level() } else { 0.0 };
+        let perc = if self.perc.on {
+            self.perc_env * self.perc.level()
+        } else {
+            0.0
+        };
         self.perc_env *= self.perc_decay;
         let mut i = 0;
         while i < self.active.len() {
@@ -409,7 +417,10 @@ mod tests {
     #[test]
     fn percussion_strikes_once_per_detached_phrase() {
         let mut m = Manual::new(48_000.0);
-        m.set_percussion(Percussion { on: true, ..Percussion::default() });
+        m.set_percussion(Percussion {
+            on: true,
+            ..Percussion::default()
+        });
         let bars = [0.0; DRAWBARS];
         let third = wheel_for_pitch(60 + 19);
         m.note_on(60);

@@ -105,7 +105,11 @@ impl Rotor {
 
     #[inline]
     fn step(&mut self, target: f32, sr: f32) {
-        let coef = if target > self.speed { self.up_coef } else { self.down_coef };
+        let coef = if target > self.speed {
+            self.up_coef
+        } else {
+            self.down_coef
+        };
         self.speed += (target - self.speed) * coef;
         if self.speed < 1e-4 && target == 0.0 {
             self.speed = 0.0;
@@ -306,7 +310,11 @@ impl Rotary {
 
     /// The speed the rotors are heading for.
     pub fn speed(&self) -> RotorSpeed {
-        if self.fast_override { RotorSpeed::Fast } else { self.settings.speed }
+        if self.fast_override {
+            RotorSpeed::Fast
+        } else {
+            self.settings.speed
+        }
     }
 
     /// Rotor angles in turns (horn, drum), for the panel.
@@ -372,10 +380,46 @@ impl Rotary {
         let drum_r = DRUM_RADIUS / SPEED_OF_SOUND * sr;
         let (ha, da) = (self.horn.angle, self.drum.angle);
         let [p0, p1, p2, p3] = &mut self.pickups;
-        let hl = Self::hear(&self.horn_line, p0, ha, mic, horn_r, 0.75, (2_500.0, 14_000.0), sr);
-        let hr = Self::hear(&self.horn_line, p1, ha, -mic, horn_r, 0.75, (2_500.0, 14_000.0), sr);
-        let dl = Self::hear(&self.drum_line, p2, da, mic, drum_r, 0.35, (600.0, 2_400.0), sr);
-        let dr = Self::hear(&self.drum_line, p3, da, -mic, drum_r, 0.35, (600.0, 2_400.0), sr);
+        let hl = Self::hear(
+            &self.horn_line,
+            p0,
+            ha,
+            mic,
+            horn_r,
+            0.75,
+            (2_500.0, 14_000.0),
+            sr,
+        );
+        let hr = Self::hear(
+            &self.horn_line,
+            p1,
+            ha,
+            -mic,
+            horn_r,
+            0.75,
+            (2_500.0, 14_000.0),
+            sr,
+        );
+        let dl = Self::hear(
+            &self.drum_line,
+            p2,
+            da,
+            mic,
+            drum_r,
+            0.35,
+            (600.0, 2_400.0),
+            sr,
+        );
+        let dr = Self::hear(
+            &self.drum_line,
+            p3,
+            da,
+            -mic,
+            drum_r,
+            0.35,
+            (600.0, 2_400.0),
+            sr,
+        );
         // the horn is the louder of the two through the cabinet
         let l = 1.15 * hl * hg + dl * dg;
         let r = 1.15 * hr * hg + dr * dg;
@@ -410,7 +454,10 @@ mod tests {
     fn rotors_spin_up_horn_first() {
         let sr = 48_000.0;
         let mut r = Rotary::new(sr);
-        r.set(RotarySettings { speed: RotorSpeed::Fast, ..RotarySettings::default() });
+        r.set(RotarySettings {
+            speed: RotorSpeed::Fast,
+            ..RotarySettings::default()
+        });
         for _ in 0..(sr as usize) {
             r.process(0.0);
         }
@@ -427,16 +474,23 @@ mod tests {
     fn fast_rotor_modulates_a_steady_tone_in_stereo() {
         let sr = 48_000.0;
         let mut r = Rotary::new(sr);
-        r.set(RotarySettings { speed: RotorSpeed::Fast, ..RotarySettings::default() });
+        r.set(RotarySettings {
+            speed: RotorSpeed::Fast,
+            ..RotarySettings::default()
+        });
         r.reset();
         let f = 3_000.0;
-        let out: Vec<(f32, f32)> = (0..sr as usize).map(|i| r.process((TAU * f * i as f32 / sr).sin())).collect();
+        let out: Vec<(f32, f32)> = (0..sr as usize)
+            .map(|i| r.process((TAU * f * i as f32 / sr).sin()))
+            .collect();
         // envelope of the left channel in 2 ms windows: it must swing
         let env: Vec<f32> = out[4_800..]
             .chunks(96)
             .map(|c| c.iter().fold(0.0f32, |m, s| m.max(s.0.abs())))
             .collect();
-        let (lo, hi) = env.iter().fold((f32::MAX, 0.0f32), |(a, b), e| (a.min(*e), b.max(*e)));
+        let (lo, hi) = env
+            .iter()
+            .fold((f32::MAX, 0.0f32), |(a, b), e| (a.min(*e), b.max(*e)));
         assert!(hi / lo > 2.0, "{lo} .. {hi}");
         // and the channels differ
         let diff: f32 = out.iter().map(|(l, r)| (l - r).abs()).sum::<f32>() / out.len() as f32;
@@ -446,7 +500,10 @@ mod tests {
     #[test]
     fn off_is_a_clean_bypass() {
         let mut r = Rotary::new(48_000.0);
-        r.set(RotarySettings { on: false, ..RotarySettings::default() });
+        r.set(RotarySettings {
+            on: false,
+            ..RotarySettings::default()
+        });
         r.reset();
         assert_eq!(r.process(0.25), (0.25, 0.25));
     }

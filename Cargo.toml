@@ -21,6 +21,7 @@ path = "src/main.rs"
 
 [dependencies]
 ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2"] }
+crug = { path = "../crug" }
 
 [profile.dev]
 # DSP is unusably slow unoptimised; keep debug info but optimise.

@@ -5,11 +5,14 @@
 
 pub mod dsp;
 pub mod params;
+pub mod status;
+pub mod ui;
 
 use dsp::{Engine, Settings};
 use ichos::prelude::*;
 use ichos::{EventReceiver, EventSender, event_queue};
 use params::OrganParams;
+use status::Status;
 use std::sync::Mutex;
 
 /// MIDI controllers the organ answers to.
@@ -27,6 +30,8 @@ pub struct Hydraulis {
     /// may close and reopen the editor; only the GUI thread locks it.
     keyboard_tx: Arc<Mutex<EventSender>>,
     keyboard_rx: EventReceiver,
+    /// Rotor positions, levels and held keys for the panel.
+    status: Arc<Status>,
 }
 
 impl Default for Hydraulis {
@@ -37,6 +42,7 @@ impl Default for Hydraulis {
             engine: Engine::new(48_000.0),
             keyboard_tx: Arc::new(Mutex::new(tx)),
             keyboard_rx: rx,
+            status: Arc::new(Status::default()),
         }
     }
 }
@@ -74,8 +80,12 @@ impl Hydraulis {
 
     fn handle(&mut self, kind: &EventKind) {
         match *kind {
-            EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => self.engine.manual.note_on(key),
-            EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => self.engine.manual.note_off(key),
+            EventKind::NoteOn { key, velocity, .. } if velocity > 0.0 => {
+                self.engine.manual.note_on(key)
+            }
+            EventKind::NoteOn { key, .. } | EventKind::NoteOff { key, .. } => {
+                self.engine.manual.note_off(key)
+            }
             EventKind::ControlChange { cc, value, .. } => match cc {
                 CC_MOD_WHEEL => self.engine.rotary.fast_override = value >= 0.5,
                 CC_EXPRESSION => self.engine.set_expression(value),
@@ -113,7 +123,11 @@ impl Plugin for Hydraulis {
         self.engine.reset();
     }
 
-    fn process(&mut self, buffer: &mut Buffer<'_, '_>, context: &mut ProcessContext<'_>) -> ProcessStatus {
+    fn process(
+        &mut self,
+        buffer: &mut Buffer<'_, '_>,
+        context: &mut ProcessContext<'_>,
+    ) -> ProcessStatus {
         while let Some(kind) = self.keyboard_rx.try_recv() {
             self.handle(&kind);
         }
@@ -131,7 +145,8 @@ impl Plugin for Hydraulis {
         for event in context.events {
             let at = (event.time as usize).min(frames);
             if at > start {
-                self.engine.render(&mut left[start..at], &mut right[start..at]);
+                self.engine
+                    .render(&mut left[start..at], &mut right[start..at]);
                 start = at;
             }
             self.handle(&event.kind);
@@ -139,6 +154,15 @@ impl Plugin for Hydraulis {
         if start < frames {
             self.engine.render(&mut left[start..], &mut right[start..]);
         }
+        let peak = |x: &[f32]| x.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        self.status.set_peaks(peak(left), peak(right));
+        let rotary = &self.engine.rotary;
+        self.status
+            .set_rotors(rotary.angles(), rotary.speeds(), rotary.fast_override);
+        self.status
+            .set_percussion(self.engine.manual.percussion_level());
+        let manual = &self.engine.manual;
+        self.status.set_held(|n| manual.is_key_down(n));
         if self.engine.is_active() {
             ProcessStatus::Normal
         } else {
@@ -147,13 +171,13 @@ impl Plugin for Hydraulis {
     }
 
     fn editor(&mut self) -> Option<Box<dyn Editor>> {
-        let state = (self.params.clone(), self.keyboard_tx.clone(), ichos::gui::Keyboard::default());
-        Some(ichos::gui::create_editor((560, 520), state, |ui, (params, tx, keyboard)| {
-            ichos::gui::generic_ui(ui, &**params);
-            if let Ok(mut tx) = tx.lock() {
-                keyboard.show(ui, &mut tx);
-            }
-        }))
+        let library = ichos::PresetLibrary::new(&Self::INFO, Self::factory_presets());
+        Some(ui::editor(ui::Panel::new(
+            self.params.clone(),
+            self.status.clone(),
+            self.keyboard_tx.clone(),
+            library,
+        )))
     }
 }
 

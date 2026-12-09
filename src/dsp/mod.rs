@@ -170,7 +170,9 @@ impl Engine {
         self.preamp.set_drive(s.drive);
         self.rotary.set(s.rotary);
         // a small, warm room: the organ's natural habitat
-        let _ = self.reverb.set(1.7, 0.5 * s.reverb.clamp(0.0, 1.0), 5_000.0, 14.0, 0.7, 0.3);
+        let _ = self
+            .reverb
+            .set(1.7, 0.5 * s.reverb.clamp(0.0, 1.0), 5_000.0, 14.0, 0.7, 0.3);
     }
 
     /// Busbar gains for the current drawbars. With percussion on, the 1'
@@ -220,7 +222,11 @@ impl Engine {
 
     /// Renders `left.len()` frames into `left` and `right`.
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32]) {
-        self.quiet = if self.manual.is_active() { 0 } else { self.quiet.saturating_add(left.len()) };
+        self.quiet = if self.manual.is_active() {
+            0
+        } else {
+            self.quiet.saturating_add(left.len())
+        };
         let targets = self.bar_targets();
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let mut bars = [0.0; DRAWBARS];

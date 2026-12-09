@@ -7,10 +7,26 @@ use ichos::prelude::*;
 const SR: f64 = 48_000.0;
 
 fn on(time: u32, key: u8) -> Event {
-    Event::new(time, EventKind::NoteOn { channel: 0, key, velocity: 0.8, note_id: -1 })
+    Event::new(
+        time,
+        EventKind::NoteOn {
+            channel: 0,
+            key,
+            velocity: 0.8,
+            note_id: -1,
+        },
+    )
 }
 fn off(time: u32, key: u8) -> Event {
-    Event::new(time, EventKind::NoteOff { channel: 0, key, velocity: 0.0, note_id: -1 })
+    Event::new(
+        time,
+        EventKind::NoteOff {
+            channel: 0,
+            key,
+            velocity: 0.0,
+            note_id: -1,
+        },
+    )
 }
 
 fn peak(x: &[f32]) -> f32 {
@@ -49,7 +65,13 @@ fn a_full_registration_stays_below_clipping() {
 #[test]
 fn the_default_sound_plays_at_a_sensible_level_and_stops() {
     let mut organ = Hydraulis::default();
-    let out = ichos::render(&mut organ, SR, 128, 7 * SR as usize, &[on(0, 60), off(SR as u32, 60)]);
+    let out = ichos::render(
+        &mut organ,
+        SR,
+        128,
+        7 * SR as usize,
+        &[on(0, 60), off(SR as u32, 60)],
+    );
     let held = rms(&out[0][4_800..48_000]);
     assert!(held > 0.02 && held < 0.4, "rms {held}");
     // released, the reverb dies away
@@ -64,10 +86,19 @@ fn block_size_does_not_change_the_sound() {
         let mut organ = Hydraulis::default();
         organ.params().rotary.set_normalized(0.0);
         organ.params().reverb.set_normalized(0.0);
-        ichos::render(&mut organ, SR, block, SR as usize / 2, &[on(100, 60), on(3_333, 67), off(10_000, 60)])
+        ichos::render(
+            &mut organ,
+            SR,
+            block,
+            SR as usize / 2,
+            &[on(100, 60), on(3_333, 67), off(10_000, 60)],
+        )
     };
     let a = render(64);
     let b = render(500);
-    let diff = a[0].iter().zip(&b[0]).fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
+    let diff = a[0]
+        .iter()
+        .zip(&b[0])
+        .fold(0.0f32, |m, (x, y)| m.max((x - y).abs()));
     assert!(diff < 1e-5, "{diff}");
 }

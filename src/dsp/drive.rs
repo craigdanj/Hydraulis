@@ -32,7 +32,11 @@ pub fn tanh_fast(x: f32) -> f32 {
 /// at 1, with unit slope through zero on both sides.
 #[inline]
 fn valve(u: f32) -> f32 {
-    if u >= 0.0 { tanh_fast(u) } else { 0.7 * tanh_fast(u / 0.7) }
+    if u >= 0.0 {
+        tanh_fast(u)
+    } else {
+        0.7 * tanh_fast(u / 0.7)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -111,7 +115,10 @@ impl Preamp {
         let makeup = 1.0 / (self.bias_slope * gain.powf(0.33));
         let bias = BIAS + GRID_BIAS * gain;
         let offset = valve(bias);
-        let y = self.os.process(self.tone * gain, |v| valve(v + bias) - offset) * makeup;
+        let y = self
+            .os
+            .process(self.tone * gain, |v| valve(v + bias) - offset)
+            * makeup;
         // remove the DC the bias leaves
         let out = y - self.dc_x + self.dc_coef * self.dc_y;
         self.dc_x = y;

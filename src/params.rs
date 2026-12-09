@@ -105,13 +105,24 @@ impl Default for OrganParams {
                 "rotary_balance",
                 "Horn/Drum Balance",
                 0.0,
-                FloatRange::Linear { min: -1.0, max: 1.0 },
+                FloatRange::Linear {
+                    min: -1.0,
+                    max: 1.0,
+                },
             ),
 
             reverb: percent("reverb", "Reverb", 0.2),
-            volume: FloatParam::new("volume", "Volume", -6.0, FloatRange::Linear { min: -40.0, max: 6.0 })
-                .with_unit(" dB")
-                .with_decimals(1),
+            volume: FloatParam::new(
+                "volume",
+                "Volume",
+                -6.0,
+                FloatRange::Linear {
+                    min: -40.0,
+                    max: 6.0,
+                },
+            )
+            .with_unit(" dB")
+            .with_decimals(1),
         }
     }
 }
