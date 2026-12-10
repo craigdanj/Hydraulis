@@ -11,7 +11,7 @@ use controls::{knob, knob_with, pill, segmented, switch};
 use crug::prelude::*;
 use drawbar::{Drawbar, Family};
 use ichos::gui::egui::{self, Align2, Color32, FontId, Key, Pos2, Ui, Vec2};
-use ichos::gui::{PresetBar, create_editor, undo_buttons};
+use ichos::gui::{PresetBar, create_editor_with_icon, undo_buttons};
 use ichos::prelude::*;
 use ichos::{EventSender, PresetLibrary};
 use std::sync::Mutex;
@@ -439,5 +439,6 @@ impl Panel {
 
 /// The editor: the panel in a window or a host's plugin view.
 pub fn editor(panel: Panel) -> Box<dyn Editor> {
-    create_editor(SIZE, panel, |ui, panel| panel.show(ui))
+    let icon = egui::IconData { rgba: crate::icon::rgba(256), width: 256, height: 256 };
+    create_editor_with_icon(SIZE, icon, panel, |ui, panel| panel.show(ui))
 }
