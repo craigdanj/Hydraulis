@@ -23,7 +23,13 @@ cargo run --release -- --output "MacBook Pro Speakers" --buffer 128
 cargo ichos bundle hydraulis --release           # .clap, .vst3 (+ .component on macOS, .lv2 on Linux) in target/bundled
 cargo ichos install hydraulis --release          # build them and copy them to your plugin folders
 cargo test
+
+tools/bundle-macos.sh                            # Hydraulis.app with its icon, in target/bundle (--install copies it to ~/Applications)
 ```
+
+<img src="docs/logo/hydraulis-icon.svg" width="96" alt="Hydraulis icon"> The icon: a rank of brass organ pipes over amber water, after the ancient
+water organ the instrument is named for. It is drawn in code (`src/icon.rs`) for the window and Dock and
+kept in step with `docs/logo/hydraulis-icon.svg`, which the app bundle uses.
 
 Play it with a MIDI keyboard, the on-screen manual, or the computer keyboard
 (`A W S E D F T G Y H U J K O L P ;`, with `Z` / `X` to change octave).
