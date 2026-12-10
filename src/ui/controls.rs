@@ -89,7 +89,8 @@ pub fn pill(
 /// A slide switch for an on/off parameter.
 pub fn switch(ui: &mut Ui, param: &BoolParam, accent: Color32) -> Response {
     let mut on = param.value();
-    let response = ui.add(Switch::new(&mut on).accent(accent));
+    // upright bat-handle toggle: up = on
+    let response = ui.add(Switch::new(&mut on).accent(accent).size(egui::Vec2::new(26.0, 42.0)));
     send(ui, &response, param, if on { 1.0 } else { 0.0 });
     midi_learn_menu(ui, &response, param);
     response

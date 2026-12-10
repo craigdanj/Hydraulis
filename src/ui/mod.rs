@@ -16,7 +16,8 @@ use ichos::prelude::*;
 use ichos::{EventSender, PresetLibrary};
 use std::sync::Mutex;
 
-pub const SIZE: (u32, u32) = (1060, 784);
+/// Window size: the panel plus the vintage skin's two 44 pt walnut cheeks.
+pub const SIZE: (u32, u32) = (1060 + 88, 784);
 
 /// Accent colours: warm valve amber, the rotor's green and the swell's blue.
 const AMBER: Color32 = Color32::from_rgb(255, 170, 70);
@@ -153,7 +154,7 @@ impl Panel {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
-        let theme = Theme::skeuomorphic().with_palette(Palette::amber());
+        let theme = Theme::vintage();
         theme.apply_to_egui(ui.ctx());
         crug::set_theme(ui.ctx(), theme.clone());
         // the rotors keep moving: draw every frame while they turn
